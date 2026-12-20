@@ -10,7 +10,10 @@ const __dirname = import.meta.dirname;
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-const authPassword = process.env.PASSWORD || 'password';
+const authPassword = process.env.PASSWORD;
+if (!authPassword || authPassword.trim().length < 12 || authPassword.trim() === 'password') {
+    throw new Error('Remote MCP requires PASSWORD with at least 12 characters');
+}
 const registeredClients = Object.create(null);
 const authorizationCodes = Object.create(null);
 const accessTokens = Object.create(null);
@@ -353,5 +356,5 @@ app.post('/token', (req, res) => {
     });
 });
 // Start MCP Server listener
-app.listen(mcpPort, () => console.log(`MCP Server started on port ${mcpPort}`));
+app.listen(mcpPort, process.env.MCP_BIND_HOST || '127.0.0.1', () => console.log(`MCP Server started on port ${mcpPort}`));
 //# sourceMappingURL=server.mjs.map
