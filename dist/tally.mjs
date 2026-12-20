@@ -1,10 +1,9 @@
-import http from 'node:http';
 import nunjucks from 'nunjucks';
 import { XMLParser } from 'fast-xml-parser';
 import { utility } from './utility.mjs';
 import { lstCollectionFields, lstPushXml, lstReportConfig, lstReportXml, xmlInvokeAction, xmlQueryCollection, xmlDeleteMasters } from './definition.mjs';
-const tally_port = parseInt(process.env.TALLY_PORT || '9000'); // default to 9000 XML port of Tally
-const tally_host = process.env.TALLY_HOST || 'localhost'; // default to localhost
+import { postTallyXML } from './tally-client.mjs';
+import { getWriteMode, prepareVoucherImport, requireApprovedWrite } from './write-policy.mjs';
 const lstPullReport = lstReportConfig;
 const nEnv = new nunjucks.Environment(null, { autoescape: false });
 nEnv.addFilter('formatDate', (dt, format) => {
@@ -215,6 +214,13 @@ export async function invokeTallyAction(targetAction, lstParameters) {
 }
 export async function importMastersTransactions(targetObjectXml, objInput) {
     try {
+        const mode = getWriteMode();
+        if (targetObjectXml.startsWith('voucher-')) {
+            objInput.set('vouchers', prepareVoucherImport(objInput.get('vouchers'), mode));
+        }
+        else {
+            requireApprovedWrite(mode);
+        }
         let xmlTemplate = lstPushXml.get(targetObjectXml) || '';
         let respContent = await sendTallyXml(xmlTemplate, objInput); //send XML to Tally and get response
         const xmlParser = new XMLParser();
@@ -228,6 +234,7 @@ export async function importMastersTransactions(targetObjectXml, objInput) {
 }
 export async function deleteMasters(targetCollection, lstMaster, targetCompany) {
     try {
+        requireApprovedWrite(getWriteMode());
         let xmlTemplate = xmlDeleteMasters;
         let objTemplateArgs = new Map();
         objTemplateArgs.set('targetCollection', targetCollection);
@@ -263,48 +270,6 @@ async function sendTallyXml(xml, lstVariables) {
     catch (err) {
         throw err;
     }
-}
-async function postTallyXML(xml) {
-    return new Promise((resolve, reject) => {
-        try {
-            let req = http.request({
-                hostname: tally_host,
-                port: tally_port,
-                path: '',
-                method: 'POST',
-                headers: {
-                    'Content-Length': Buffer.byteLength(xml, 'utf16le'),
-                    'Content-Type': 'text/xml;charset=utf-16'
-                }
-            }, (res) => {
-                let data = '';
-                res
-                    .setEncoding('utf16le')
-                    .on('data', (chunk) => {
-                    let result = chunk.toString() || '';
-                    data += result;
-                })
-                    .on('end', () => {
-                    resolve(data);
-                })
-                    .on('error', (httpErr) => {
-                    reject(httpErr);
-                });
-            });
-            req.on('error', (reqError) => {
-                let errorType = reqError['message'] || reqError['code'];
-                if (errorType === 'ECONNREFUSED')
-                    reject('Unable to connect to Tally. Ensure Tally is running and XML server is enabled on port ' + tally_port + ' by going to Help (F1) > Settings > Connectivity in Tally and setting Client / Server configuration, set Tally Prime is action as Server');
-                else
-                    reject(reqError);
-            });
-            req.write(xml, 'utf16le');
-            req.end();
-        }
-        catch (err) {
-            reject(err);
-        }
-    });
 }
 function extractReport(reportConfig, reportInputParams) {
     return new Promise(async (resolve, reject) => {

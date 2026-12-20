@@ -1,6 +1,26 @@
 # Tally Prime MCP Server
 Tally Prime MCP (Model Context Protocol) Server implementation to feed Tally Prime ERP data to popular LLM like Claude, ChatGPT supporting MCP client. This MCP Server helps expose functionalities of Tally to LLM directly.
 
+## Develop on macOS without Tally
+
+This fork includes a synthetic, read-only Tally XML simulator. It exercises the same HTTP connector used for a real Tally installation, but its small fixture dataset does not establish compatibility with an office company.
+
+```sh
+npm ci
+npm test
+npm run sim
+```
+
+In another terminal, configure an MCP client to run `node /absolute/path/to/tally-mcp-server/dist/index.mjs` with `TALLY_HOST=127.0.0.1`, `TALLY_PORT=9000`, and `TALLY_WRITE_MODE=read_only`. The simulator serves a synthetic company, two ledgers, two stock items, and two outstanding bills. It listens only on `127.0.0.1` and rejects imports. The test suite covers XML transport failures, collection queries, and read-only tool discovery.
+
+For a later UTM test, run TallyPrime in a Windows 11 ARM VM, load a disposable test company, and enable Tally's XML HTTP server on port 9000. Connect the Mac to the VM's private IP and set `TALLY_HOST` to that IP. Confirm connectivity before invoking the MCP tools; do not expose Tally's XML port to the public internet. Compatibility with TallyPrime under Windows ARM emulation still needs a live test.
+
+### Write modes and remote access
+
+`TALLY_WRITE_MODE` defaults to `read_only`. Set `draft_only` to expose voucher tools while forcing every imported voucher to be optional. `approved_write` additionally exposes ledger changes and master deletion. `BLOCK_WRITE=1` remains a read-only override; `BLOCK_WRITE=0` does not enable writes. Use `approved_write` only with an authorized test company until live validation is complete. These modes are technical controls; they do not provide a human approval workflow or audit trail.
+
+The remote HTTP MCP server requires `PASSWORD` of at least 12 characters and binds to `127.0.0.1` unless `MCP_BIND_HOST` is set explicitly. Keep remote access behind a private network or trusted reverse proxy. The stdio MCP server does not need this password.
+
 
 ## Prerequisites
 * Tally Prime (Silver / Gold)
@@ -662,7 +682,11 @@ End-users are free to hard-code few settings which needs to be applied
 |--|--|
 |TALLY_PORT|Port Number of XML Server of Tally (*optional*, default is **9000**)|
 |TALLY_HOST|Host name or IP where XML Server is running (*optional*, default is **localhost**)|
-|BLOCK_WRITE|Controls if MCP completely block access of write functionality. Setting this flag to value **1** will completely hide write functionality tools from the tool list. [ **0 = Allow , 1 = Block** ] (optional, default is **0** i.e. allowed). Not applicable for Claude Desktop (as it offers graphical switch to disable write functionality)|
+|BLOCK_WRITE|Legacy override: `1` forces read-only. `0` does not enable writes.|
+|TALLY_WRITE_MODE|`read_only` (default), `draft_only` (optional vouchers only), or `approved_write` (all write tools).|
+|TALLY_TIMEOUT_MS|Total HTTP request deadline in milliseconds (default 10000).|
+|TALLY_MAX_RESPONSE_BYTES|Maximum XML response size in bytes (default 10485760).|
+|MCP_BIND_HOST|Remote HTTP MCP bind address (default `127.0.0.1`).|
 |PORT|Tally MCP Server port number. Applicable only if Tally Prime MCP Server is deployed as Remote MCP server (*optional*, default is **3000**). Not applicable for Claude Desktop|
 |MCP_DOMAIN|Domain name of Tally MCP Server website (*optional*, default is https://localhost:9000). Not applicable for Claude Desktop|
-|PASSWORD|Password for the OAuth Login front-end page to authenticate genuine user (kindly set this to some complex password default is **password**). Not applicable for Claude Desktop|
+|PASSWORD|Required for remote HTTP MCP; choose a unique value of at least 12 characters. Not used for stdio.|

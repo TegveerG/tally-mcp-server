@@ -6,10 +6,11 @@ import { escapeDoubleQuotesTDL, deleteMasters, fetchReport, importMastersTransac
 import { cacheTable, executeSQL } from './database.mjs';
 import { lstCollectionFields, lstOptionCountryState } from './definition.mjs';
 import { utility } from './utility.mjs';
+import { getWriteMode } from './write-policy.mjs';
 
-dotenv.config({ override: true, quiet: true });
+dotenv.config({ quiet: true });
 
-const isWriteBlocked = process.env.BLOCK_WRITE === '1';
+const writeMode = getWriteMode();
 
 const lstCollections = lstCollectionFields.map((item) => item.collection);
 
@@ -703,6 +704,7 @@ export async function registerMcpServer(): Promise<McpServer> {
     }
   );
 
+  if (writeMode === 'approved_write') {
   mcpServer.registerTool(
     'set-company',
     {
@@ -712,7 +714,7 @@ export async function registerMcpServer(): Promise<McpServer> {
         companyName: z.string().describe('company name to set as active, validate it using list-master tool with collection as company')
       },
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         openWorldHint: false
       }
     },
@@ -740,7 +742,7 @@ export async function registerMcpServer(): Promise<McpServer> {
         toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('end date of the period')
       },
       annotations: {
-        readOnlyHint: true,
+        readOnlyHint: false,
         openWorldHint: false
       }
     },
@@ -759,7 +761,11 @@ export async function registerMcpServer(): Promise<McpServer> {
     }
   );
 
-  if (!isWriteBlocked) {
+  }
+
+  if (writeMode !== 'read_only') {
+
+    if (writeMode === 'approved_write') {
 
     mcpServer.registerTool(
       'ledger-create-update',
@@ -783,7 +789,7 @@ export async function registerMcpServer(): Promise<McpServer> {
               pincode: z.string().regex(/^\d{6}$/).optional().describe('pincode for mailing details 6 digit number, set it blank to reset it, set it undefined to keep it unchanged'),
             }).optional().describe('optional mailing details for the ledger'),
             gstRegistrationDetails: z.object({
-              gstin: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('GSTIN or GST number'),
+              gstin: z.string().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i).describe('15-character Indian GSTIN'),
               registrationType: z.enum(['Composition', 'Regular', 'Unregistered/Consumer', 'Government entity / TDS', 'Regular - SEZ', 'Regular-Deemed Exporter', 'Regular-Exports (EOU)', 'e-Commerce Operator', 'Input Service Distributor', 'Embassy/UN Body', 'Non-Resident Taxpayer']).optional().describe('GST registration type'),
               placeOfSupply: z.string().optional().describe('place of supply for GST, validate it using query-option-values tool with input optionName as country-state with value of state property, set it blank to reset it to Not Applicable, set it undefined to keep it unchanged'),
             }).optional().describe('optional GST registration details for the ledger, applicable only if country in mailing details is India'),
@@ -922,6 +928,8 @@ export async function registerMcpServer(): Promise<McpServer> {
         }
       }
     );
+
+    }
 
     mcpServer.registerTool(
       'voucher-journal',
