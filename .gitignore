@@ -1,5 +1,6 @@
 node_modules/
 dist/*.mjs.map
+# Generated local JSON fixtures and Tally XML imports (never commit company data).
 private/
 .mcpbignore
 *.mcpb

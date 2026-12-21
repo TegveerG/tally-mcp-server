@@ -38,6 +38,12 @@ export function createSimulator() {
     });
     req.on('end', () => {
       const xml = Buffer.concat(chunks).toString('utf16le');
+      if (xml.includes('<ID>Bills Receivable</ID>') && xml.includes('<TALLYREQUEST>Export</TALLYREQUEST>')) {
+        const bills = '<ENVELOPE><BILLFIXED><BILLDATE>1-Nov-2025</BILLDATE><BILLREF>INV-1001</BILLREF><BILLPARTY>Asha Fabricators</BILLPARTY></BILLFIXED><BILLCL>-75000.00</BILLCL><BILLDUE>1-Nov-2025</BILLDUE><BILLOVERDUE>35</BILLOVERDUE><BILLFIXED><BILLDATE>1-Dec-2025</BILLDATE><BILLREF>INV-1002</BILLREF><BILLPARTY>Asha Fabricators</BILLPARTY></BILLFIXED><BILLCL>-50000.00</BILLCL><BILLDUE>1-Dec-2025</BILLDUE><BILLOVERDUE>5</BILLOVERDUE></ENVELOPE>';
+        const payload = Buffer.from(bills, 'utf16le');
+        res.writeHead(200, { 'Content-Type': 'text/xml;charset=utf-16', 'Content-Length': payload.length }).end(payload);
+        return;
+      }
       const collection = xml.match(/<COLLECTION NAME="MyCollection"><TYPE>([^<]+)<\/TYPE>/)?.[1];
       if (!collection || !Object.hasOwn(rows, collection) || !xml.includes('<TALLYREQUEST>Export</TALLYREQUEST>')) {
         res.writeHead(400).end();
