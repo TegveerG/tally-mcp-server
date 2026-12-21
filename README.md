@@ -11,7 +11,7 @@ npm test
 npm run sim
 ```
 
-In another terminal, configure an MCP client to run `node /absolute/path/to/tally-mcp-server/dist/index.mjs` with `TALLY_HOST=127.0.0.1`, `TALLY_PORT=9000`, and `TALLY_WRITE_MODE=read_only`. The simulator serves a synthetic company, two ledgers, two stock items, and two outstanding bills. It listens only on `127.0.0.1` and rejects imports. The test suite covers XML transport failures, collection queries, and read-only tool discovery.
+In another terminal, configure an MCP client to run `node /absolute/path/to/tally-mcp-server/dist/index.mjs` with `TALLY_HOST=127.0.0.1`, `TALLY_PORT=9000`, and `TALLY_WRITE_MODE=read_only`. The simulator serves a synthetic company, two ledgers, two stock items, and a dated Bills Receivable fixture. It listens only on `127.0.0.1` and rejects imports. The test suite covers XML transport, read-only tool discovery, and receivables aging before and after a partial payment and a separate synthetic credit. The generic Bill collection remains a static example, and the mock credit does not establish how a live Tally installation reports on-account receipts.
 
 For a UTM test, run Tally.ERP 9 in the Windows VM with its XML HTTP server enabled, then set `TALLY_HOST` to the VM's private IP and `TALLY_PORT` to its configured port. A Mac-to-VM test with Tally.ERP 9 on port 9001 verified company, group, ledger, and stock-item reads, ledger creation in a dummy company, and an empty Bill collection query. This does not yet establish compatibility for every report or a populated bill-wise company. Do not expose Tally's XML port to the public internet.
 
