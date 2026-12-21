@@ -13,7 +13,7 @@ npm run sim
 
 In another terminal, configure an MCP client to run `node /absolute/path/to/tally-mcp-server/dist/index.mjs` with `TALLY_HOST=127.0.0.1`, `TALLY_PORT=9000`, and `TALLY_WRITE_MODE=read_only`. The simulator serves a synthetic company, two ledgers, two stock items, and two outstanding bills. It listens only on `127.0.0.1` and rejects imports. The test suite covers XML transport failures, collection queries, and read-only tool discovery.
 
-For a later UTM test, run TallyPrime in a Windows 11 ARM VM, load a disposable test company, and enable Tally's XML HTTP server on port 9000. Connect the Mac to the VM's private IP and set `TALLY_HOST` to that IP. Confirm connectivity before invoking the MCP tools; do not expose Tally's XML port to the public internet. Compatibility with TallyPrime under Windows ARM emulation still needs a live test.
+For a UTM test, run Tally.ERP 9 in the Windows VM with its XML HTTP server enabled, then set `TALLY_HOST` to the VM's private IP and `TALLY_PORT` to its configured port. A Mac-to-VM test with Tally.ERP 9 on port 9001 verified company, group, ledger, and stock-item reads, ledger creation in a dummy company, and an empty Bill collection query. This does not yet establish compatibility for every report or a populated bill-wise company. Do not expose Tally's XML port to the public internet.
 
 ### Write modes and remote access
 
@@ -169,7 +169,7 @@ This mode of setup is to be used, when using browser-based MCP client like ChatG
 
 ## Available Tools
 
-This server currently exposes 23 MCP tools.
+This fork currently exposes 24 MCP tools in `approved_write` mode. Fewer tools are available in the default `read_only` mode.
 
 ### metadata-collection
 Returns metadata for supported collections.
@@ -402,6 +402,15 @@ JSON: `{ "tableID": "..." }` with columns:
 
 **Sample Prompt**
 Analyze customer outstanding as on 31 Dec 2026 and create a pie chart of it from tally
+
+### receivables-aging
+Summarizes outstanding customer bills by days overdue as of a date. Buckets are current, 1–30, 31–60, 61–90, and over 90 days. Debit balances are reported as positive receivables; credit balances are shown separately. This tool requires bill-wise tracking in Tally. Its populated results still need comparison with Tally.ERP 9's Overdue Receivables report.
+
+**Input**
+|Argument|Description|
+|--|--|
+|targetCompany (optional)|Company name; defaults to active company|
+|asOfDate|Date in YYYY-MM-DD|
 
 ### ledger-account
 Fetches ledger account statement for period.

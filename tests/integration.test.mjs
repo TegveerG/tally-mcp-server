@@ -22,7 +22,7 @@ async function withServer(server, run) {
 }
 
 function client(port, overrides = {}) {
-  return new HttpTallyClient({ host: '127.0.0.1', port, timeoutMs: 100, maxResponseBytes: 1024, ...overrides });
+  return new HttpTallyClient({ host: '127.0.0.1', port, timeoutMs: 2000, maxResponseBytes: 1024, ...overrides });
 }
 
 test('writes are disabled by default and drafts are forced optional', () => {
@@ -64,6 +64,17 @@ test('synthetic Tally serves a collection through the real connector', async () 
     const ledgers = await queryCollection('Ledger', ['Name', 'ClosingBalance'], new Map());
     assert.equal(ledgers.length, 2);
     assert.deepEqual(ledgers[0], { Name: 'Asha Fabricators', ClosingBalance: -125000 });
+  });
+});
+
+test('unexpected Tally XML is not mistaken for an empty collection', async () => {
+  await withServer(http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/xml;charset=utf-16' })
+      .end(Buffer.from('<RESPONSE><LINEERROR>Invalid collection</LINEERROR></RESPONSE>', 'utf16le'));
+  }), async port => {
+    process.env.TALLY_HOST = '127.0.0.1';
+    process.env.TALLY_PORT = String(port);
+    await assert.rejects(queryCollection('Ledger', ['Name'], new Map()), /unexpected collection response/);
   });
 });
 

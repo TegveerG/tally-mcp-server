@@ -6,6 +6,7 @@ import { cacheTable, executeSQL } from './database.mjs';
 import { lstCollectionFields, lstOptionCountryState } from './definition.mjs';
 import { utility } from './utility.mjs';
 import { getWriteMode } from './write-policy.mjs';
+import { registerReceivablesTools } from './mcp-receivables.mjs';
 dotenv.config({ quiet: true });
 const writeMode = getWriteMode();
 const lstCollections = lstCollectionFields.map((item) => item.collection);
@@ -15,6 +16,7 @@ export async function registerMcpServer() {
         title: 'Tally Prime',
         version: '7.15.0'
     });
+    registerReceivablesTools(mcpServer);
     mcpServer.registerTool('metadata-collection', {
         title: 'Metadata Collection',
         description: 'returns collections metadata with collection and description',

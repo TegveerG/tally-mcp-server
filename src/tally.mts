@@ -212,6 +212,9 @@ export async function queryCollection(targetCollection: string, lstFields: strin
             },
         });
         let resultObj = xmlParser.parse(respContent);
+        if (!Object.prototype.hasOwnProperty.call(resultObj, 'DATA')) {
+            throw new Error('Tally returned an unexpected collection response');
+        }
         if (resultObj['DATA'] && Array.isArray(resultObj['DATA']['ROW'])) {
             for (const rowObj of resultObj['DATA']['ROW']) {
                 let o: any = new Object();

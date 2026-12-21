@@ -7,6 +7,7 @@ import { cacheTable, executeSQL } from './database.mjs';
 import { lstCollectionFields, lstOptionCountryState } from './definition.mjs';
 import { utility } from './utility.mjs';
 import { getWriteMode } from './write-policy.mjs';
+import { registerReceivablesTools } from './mcp-receivables.mjs';
 
 dotenv.config({ quiet: true });
 
@@ -20,6 +21,8 @@ export async function registerMcpServer(): Promise<McpServer> {
     title: 'Tally Prime',
     version: '7.15.0'
   });
+
+  registerReceivablesTools(mcpServer);
 
 
   mcpServer.registerTool(
