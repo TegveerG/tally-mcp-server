@@ -8,6 +8,9 @@
     "build": "tsc",
     "lint": "tsc --noEmit",
     "sim": "node simulator/server.mjs",
+    "fixture:generate": "node scripts/receivables-fixture.mjs generate",
+    "fixture:import": "node scripts/receivables-fixture.mjs import",
+    "fixture:verify": "node scripts/receivables-fixture.mjs verify",
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "repository": {

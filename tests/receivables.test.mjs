@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { summarizeReceivables } from '../dist/receivables.mjs';
+import { parseBillsReceivableXml } from '../dist/receivables-report.mjs';
 import { registerMcpServer } from '../dist/mcp.mjs';
 import { createSimulator } from '../simulator/server.mjs';
 
@@ -31,6 +32,12 @@ test('ages debit bills at bucket boundaries and keeps credits separate', () => {
 
 test('rejects invalid bill amounts instead of producing misleading totals', () => {
   assert.throws(() => summarizeReceivables([{ Name: 'A', Parent: 'Customer', ClosingBalance: NaN, _OverDueDays: 3 }]));
+});
+
+test('parses ERP 9 dated bills report and treats a blank overdue field as current', () => {
+  const bills = parseBillsReceivableXml('<ENVELOPE><BILLFIXED><BILLREF>INV-1</BILLREF><BILLPARTY>Aster</BILLPARTY></BILLFIXED><BILLCL>-1,200.50</BILLCL><BILLDUE>31-Dec-2026</BILLDUE><BILLOVERDUE></BILLOVERDUE></ENVELOPE>');
+  assert.deepEqual(bills, [{ Name: 'INV-1', Parent: 'Aster', ClosingBalance: -1200.5, _OverDueDays: 0 }]);
+  assert.throws(() => parseBillsReceivableXml('<ENVELOPE><HEADER><STATUS>0</STATUS></HEADER><BODY><DATA><LINEERROR>Bad report</LINEERROR></DATA></BODY></ENVELOPE>'));
 });
 
 test('receivables-aging MCP tool summarizes synthetic Tally bills', async () => {

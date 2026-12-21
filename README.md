@@ -15,6 +15,21 @@ In another terminal, configure an MCP client to run `node /absolute/path/to/tall
 
 For a UTM test, run Tally.ERP 9 in the Windows VM with its XML HTTP server enabled, then set `TALLY_HOST` to the VM's private IP and `TALLY_PORT` to its configured port. A Mac-to-VM test with Tally.ERP 9 on port 9001 verified company, group, ledger, and stock-item reads, ledger creation in a dummy company, and an empty Bill collection query. This does not yet establish compatibility for every report or a populated bill-wise company. Do not expose Tally's XML port to the public internet.
 
+### Synthetic ERP 9 receivables fixture
+
+`npm run fixture:generate` writes a readable JSON source and three Tally XML import files under `private/fixtures/receivables-v1/`. The `private/` directory is ignored by Git. The tracked generator is `scripts/receivables-fixture.mjs`. Its five synthetic sales bills span every aging bucket as of 1 Dec 2026; one receipt partly settles an invoice. The sales entries deliberately omit GST and inventory, so they are accounting test records, not tax invoices or a live stock dataset.
+
+Use only the `Bakshi Dummy ERP 9` company. Enable bill-wise details in F11, confirm that the books cover the fixture dates, and take a Tally/VM backup or snapshot before importing. If running Tally in educational mode, first check whether it accepts the fixture's voucher dates. With the VM's current private IP:
+
+```sh
+npm run build
+npm run fixture:generate
+TALLY_HOST=192.168.64.7 TALLY_PORT=9001 npm run fixture:import
+TALLY_HOST=192.168.64.7 TALLY_PORT=9001 npm run fixture:verify
+```
+
+The importer refuses to run when its prefixed ledgers already exist. The verifier compares individual rows from Tally's dated Bills Receivable report with the JSON expectations, checks the pre-receipt balance at an earlier date, reconciles the synthetic customer, sales, and bank ledgers, then calls the MCP `receivables-aging` tool. Tally responses and observed results are saved beside the fixture. The tool uses this dated report because the raw Bill collection ignored the requested as-of date in the live ERP 9 test. In educational mode, Tally may silently constrain the requested report date; use a permitted date and verify it in Tally's UI. Compare the results with Tally.ERP 9's Overdue Receivables screen as a separate acceptance check.
+
 ### Write modes and remote access
 
 `TALLY_WRITE_MODE` defaults to `read_only`. Set `draft_only` to expose voucher tools while forcing every imported voucher to be optional. `approved_write` additionally exposes ledger changes and master deletion. `BLOCK_WRITE=1` remains a read-only override; `BLOCK_WRITE=0` does not enable writes. Use `approved_write` only with an authorized test company until live validation is complete. These modes are technical controls; they do not provide a human approval workflow or audit trail.
@@ -404,7 +419,7 @@ JSON: `{ "tableID": "..." }` with columns:
 Analyze customer outstanding as on 31 Dec 2026 and create a pie chart of it from tally
 
 ### receivables-aging
-Summarizes outstanding customer bills by days overdue as of a date. Buckets are current, 1–30, 31–60, 61–90, and over 90 days. Debit balances are reported as positive receivables; credit balances are shown separately. This tool requires bill-wise tracking in Tally. Its populated results still need comparison with Tally.ERP 9's Overdue Receivables report.
+Summarizes outstanding customer bills from Tally.ERP 9's dated Bills Receivable report. Buckets are current, 1–30, 31–60, 61–90, and over 90 days past due. Debit balances are reported as positive receivables; credit balances are shown separately. This tool requires bill-wise tracking in Tally. The synthetic fixture was checked against the built-in report export; other ERP 9 releases and populated business companies still need validation.
 
 **Input**
 |Argument|Description|

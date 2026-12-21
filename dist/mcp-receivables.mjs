@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { queryCollection } from './tally.mjs';
 import { summarizeReceivables } from './receivables.mjs';
+import { fetchBillsReceivable } from './receivables-report.mjs';
 export function registerReceivablesTools(server) {
     server.registerTool('receivables-aging', {
         title: 'Receivables Aging',
@@ -15,14 +15,7 @@ export function registerReceivablesTools(server) {
         }
     }, async ({ targetCompany, asOfDate }) => {
         try {
-            const date = new Date(`${asOfDate}T00:00:00Z`);
-            if (Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== asOfDate) {
-                throw new Error('Invalid asOfDate');
-            }
-            const filters = new Map([[
-                    'Nature', '$$IsEqual:($_PrimaryGroup:Group:($Parent:Ledger:$Parent)):"Sundry Debtors"'
-                ]]);
-            const bills = await queryCollection('Bill', ['Name', 'Parent', 'ClosingBalance', '_OverDueDays'], filters, targetCompany, undefined, date);
+            const bills = await fetchBillsReceivable(asOfDate, targetCompany);
             const summary = summarizeReceivables(bills);
             return { content: [{ type: 'text', text: JSON.stringify({ as_of_date: asOfDate, ...summary }) }] };
         }
